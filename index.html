@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tractions 2027</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tractions">
+<meta name="claude:search" content="Compteur de défi tractions pour 2027 : le nombre du jour égale le numéro du jour dans l’année. Un anneau de progression et des boutons +1 et +10 comptent les tractions faites ; la journée se valide toute seule au total.">
+<style>
+:root{--bg:hsl(var(--h,90) 25% 95%);--fg:#14170f;--mut:#6d7266;--card:#fff;--track:#e1e4da;--ac:hsl(var(--h,90) 80% 27%);--on:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:hsl(var(--h,90) 20% 6%);--fg:#f4f6ee;--mut:#8f9685;--card:#181b14;--track:#262a20;--ac:hsl(var(--h,90) 85% 67%);--on:#111;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:hsl(var(--h,90) 20% 6%);--fg:#f4f6ee;--mut:#8f9685;--card:#181b14;--track:#262a20;--ac:hsl(var(--h,90) 85% 67%);--on:#111;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:ui-rounded,system-ui,sans-serif;text-align:center}
+main{max-width:23rem;margin:auto;padding:1.2rem 1rem}
+p{color:var(--mut);margin:.6rem 0}
+#ring{width:min(18rem,80vw);aspect-ratio:1;margin:1rem auto;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ac) var(--p,0%),var(--track) 0)}
+#in{width:86%;aspect-ratio:1;border-radius:50%;background:var(--bg);display:flex;flex-direction:column;justify-content:center}
+#c{font-size:6rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#t{font-size:1.3rem;color:var(--mut)}
+#rest{font-weight:700;color:var(--ac);font-size:1.15rem}
+button{border:0;border-radius:1.2rem;background:var(--card);color:var(--fg);font:700 1.2rem ui-rounded,system-ui,sans-serif;padding:1rem;touch-action:manipulation}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.4}
+#p10{width:100%;background:var(--ac);color:var(--on);font-size:2.2rem;padding:1.3rem}
+.row{display:flex;gap:.6rem;margin-top:.6rem}.row button{flex:1}
+.stats{display:flex;gap:.6rem;margin-top:1rem}.stats div{flex:1;background:var(--card);border-radius:1.2rem;padding:.8rem;color:var(--mut);font-size:.85rem}
+.stats b{display:block;font-size:1.6rem;color:var(--fg)}
+small{display:block;color:var(--mut);margin-top:1rem}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none}
+main{box-sizing:border-box;height:100%;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:.5rem 1rem}
+#ring{width:min(17rem,75vw,34vh);margin:.5rem auto;flex:none}
+#c{font-size:min(6rem,11vh)}
+p{margin:.3rem 0}
+#p10{padding:min(1.3rem,2vh)}
+</style></head><body><main>
+<p id="date"></p>
+<p id="q" style="color:var(--fg);font-size:1.25rem;font-weight:800;min-height:3rem"></p>
+<div id="ring"><div id="in"><div id="c">0</div><div id="t"></div></div></div>
+<p id="rest">Chargement…</p>
+<button id="p10" disabled>+10</button>
+<div class="row"><button id="p1" disabled>+1</button><button id="m1" disabled>−1</button><button id="m10" disabled>−10</button></div>
+<div class="stats"><div><b id="sd">0</b>jours validés</div><div><b id="st">0</b>tractions au total</div></div>
+<p id="msg"></p>
+</main><script>
+const $=id=>document.getElementById(id),KEY='tractions2027';
+let data={days:[],cur:{n:0,c:0}},test=0,ref=null,ready=false,queue=Promise.resolve();
+const num=()=>{const d=new Date();return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2027,0,1))/864e5)+1};
+function state(){
+  const n=num(),before=n<1,target=before?21:Math.min(n,365);
+  const count=before?test:data.days.includes(n)?n:data.cur.n===n?data.cur.c:0;
+  return{n,before,over:n>365,target,count};
+}
+const Q=[
+'Ton ex a tourné la page. Toi, tourne autour de la barre.',
+'Arrête de négocier, monte.',
+'Ton ex ne reviendra pas. Ton dos, si.',
+'La flemme, c’est pas une blessure.',
+'T’as scrollé 2 h, t’as le temps.',
+'Il t’a fallu moins d’excuses pour lui écrire à 2 h du mat’.',
+'Menton au-dessus de la barre, pas au-dessus du téléphone.',
+'Personne va les faire à ta place, frérot.',
+'On t’a mis en « vu ». Mets une série.',
+'Motivé ou pas, on s’en fout. Tire.',
+'T’as dit 365. Assume.',
+'Range le seum, sors les dorsaux.',
+'Une série maintenant vaut mieux que dix « après ».',
+'Ton ex a un nouveau mec. Toi, t’as une barre. Elle est fidèle.',
+'Bouge-toi le cul.',
+'Pleurer ça muscle que dalle.',
+'Hier tu l’as fait. Fais pas le fragile aujourd’hui.',
+'Propre ou rien : bras tendus en bas.',
+'La barre te juge pas. Moi un peu.',
+'Tu voulais qu’on te retienne ? Commence par te tenir à la barre.',
+'Petit à petit, gros dos.',
+'Arrête de stalker son profil, va tirer.',
+'Ton futur toi te regarde. Fais pas le clown.',
+'Pas besoin d’être chaud. Commence, ça vient.',
+'Elle t’a quitté, ta discipline non.',
+'Encore dix, pleurnichard.',
+'Le canapé gagnera pas aujourd’hui.',
+'Fais-le énervé, mais fais-le bien.',
+'Zéro excuse, juste des répétitions.',
+'T’as survécu à la rupture, tu survivras à la série.',
+'Ton ex a gardé ton sweat. Garde tes objectifs.',
+'Plus de « bonne nuit » ? Plus d’excuse pour te coucher tard.',
+'Elle a pris ses affaires, pas tes dorsaux.',
+'Relis pas la conversation, relis ton compteur.',
+'Le seul truc à rappeler, c’est ta série.',
+'Tu l’as perdue. Perds pas ta journée en plus.',
+'Ton ex voulait de l’espace. Prends-en au-dessus de la barre.',
+'« C’est pas toi, c’est moi. » Là, c’est bien toi qui tires.',
+'Supprime les photos, ajoute des répétitions.',
+'Elle répond plus. La barre, elle, est toujours dispo.',
+'Pas de message à minuit. Une série, et au lit.',
+'T’attends un signe ? Le voilà : monte.',
+'Ton cœur est cassé, pas tes bras.',
+'Regarde pas sa story, écris la tienne.',
+'L’amour est parti, l’abonnement au canapé aussi.',
+'Elle avait des doutes. Toi, t’en as plus.',
+'Te remettre avec ton ex ? Remets-toi à la barre.',
+'La rupture dure un moment, le dos reste.',
+'Tu voulais l’impressionner ? Impressionne-toi.',
+'Garde ta dignité, lâche le téléphone.',
+'Un râteau, une série. Comptes équilibrés.',
+'Personne t’attend ce soir ? Parfait, t’as le temps.',
+'« On reste amis » ? Toi, reste discipliné.',
+'Elle a changé de mec. Change de niveau.',
+'Bloque son numéro, débloque une série.',
+'Fais-le pour toi, pas pour qu’elle regrette.',
+'La motivation t’a quitté aussi ? Tire sans elle.',
+'Commence par une. Le reste suit.',
+'T’es pas fatigué, t’as juste pas commencé.',
+'Les excuses font zéro répétition.',
+'Aujourd’hui compte autant que les autres.',
+'Un jour raté, c’est pas une année ratée. Reviens.',
+'La régularité bat le talent qui dort.',
+'Personne regarde ? Fais-les propres quand même.',
+'Tes potes parlent, toi tu tires.',
+'Pas besoin d’un bon jour pour faire le boulot.',
+'Découpe, respire, recommence.',
+'La série la plus dure, c’est la première.',
+'Ton canapé est toxique, quitte-le.',
+'Discipline d’abord, humeur ensuite.',
+'Tu comptes les reps, pas les excuses.',
+'Chaque traction, c’est une dette payée à toi-même.',
+'Demain, c’est le surnom préféré des flemmards.',
+'Lâche l’écran, chope la barre.',
+'Fais pas semblant : menton au-dessus.',
+'Le toi de décembre te dit merci.',
+'Petite série, grosse habitude.',
+'Il pleut ? La barre s’en tape.',
+'Tu voulais un défi. Le voilà, pleure pas.',
+'Zéro public, zéro filtre, juste toi.',
+'Ton record d’hier, c’est ton échauffement de demain.',
+'Râle si tu veux, mais en montant.',
+'Les gros dos se font les jours de flemme.',
+'T’as pas signé pour abandonner en route.',
+'Une rep propre vaut mieux que trois tordues.',
+'Le repos entre les séries, pas entre les promesses.',
+'Sois plus têtu que ta flemme.',
+'Le plus lourd à soulever, c’est ton cul du lit.',
+'Fais-le, frime après.',
+'On compte sur toi. Enfin, surtout toi.',
+'Pas de magie : des séries.',
+'Ça pique l’ego ? Monte quand même.',
+'Tiens parole, au moins à toi.',
+'Tu gères pas le passé, tu gères la prochaine série.',
+'La barre est froide, chauffe-la.',
+'Moins de blabla, plus de dorsaux.',
+'T’es venu jusque-là, fais pas le touriste.',
+'Calme, propre, jusqu’au bout.',
+'Une de plus qu’hier. C’est tout le deal.',
+'Ton excuse est nulle et tu le sais.',
+'L’été se prépare quand personne regarde.',
+'Sèche tes larmes, essuie tes mains.',
+'Allez champion, la gravité t’attend.',
+'Ferme-la et monte.'];
+function render(){
+  const d=Math.floor(Date.now()/864e5-new Date().getTimezoneOffset()/1440);
+  document.documentElement.style.setProperty('--h',d*67%360);
+  $('q').textContent=Q[d%Q.length];
+  const s=state(),full=s.count>=s.target;
+  $('date').textContent=s.before?'Mode essai · départ dans '+(1-s.n)+' jour(s)':s.over?'Année 2027 terminée 🏁':'Jour '+s.n+' sur 365';
+  $('c').textContent=s.count;
+  $('t').textContent='sur '+s.target;
+  $('ring').style.setProperty('--p',100*s.count/s.target+'%');
+  $('rest').textContent=!ready?'Chargement…':full?'✅ Journée validée !':'Encore '+(s.target-s.count);
+  for(const id of['p10','p1'])$(id).disabled=!ready||s.over||full;
+  for(const id of['m1','m10'])$(id).disabled=!ready||s.over||s.count===0;
+  const real=data.days.reduce((a,x)=>a+x,0),part=data.days.includes(data.cur.n)?0:data.cur.c;
+  $('sd').textContent=data.days.length;
+  $('st').textContent=(real+part).toLocaleString('fr-FR');
+}
+function add(k){
+  const s=state(),c=Math.max(0,Math.min(s.target,s.count+k));
+  if(s.before){test=c;return render()}
+  data={days:data.days.filter(x=>x!==s.n),cur:{n:s.n,c}};
+  if(c>=s.target)data.days.push(s.n);
+  render();
+  const snap=data;
+  queue=queue.then(()=>ref?ref.set(snap):localStorage.setItem(KEY,JSON.stringify(snap)))
+    .then(()=>{$('msg').textContent=''},()=>{$('msg').textContent='Dernier ajout pas enregistré, vérifie la connexion.'});
+}
+for(const[id,k]of[['p10',10],['p1',1],['m1',-1],['m10',-10]])$(id).onclick=()=>add(k);
+async function init(){
+  try{
+    const cl=window.claude;
+    const[db,user]=cl?await Promise.all([cl.use('db'),cl.use('user')]):[null,null];
+    let saved=null;
+    if(db&&user){
+      ref=db.doc('data/users/'+await user.id());
+      const sn=await ref.get();
+      if(sn.exists)saved=sn.data();
+    }else{
+      try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+      $('msg').textContent='Suivi enregistré sur cet appareil uniquement.';
+    }
+    if(saved)data={days:[...(saved.days||[])],cur:{...(saved.cur||{n:0,c:0})}};
+    ready=true;render();
+  }catch(e){$('rest').textContent='Chargement impossible, recharge la page.'}
+}
+document.addEventListener('visibilitychange',render);
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+render();init();
+</script></body></html>
