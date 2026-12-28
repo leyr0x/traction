@@ -213,7 +213,7 @@ function render(){
   $('c').textContent=s.count;
   $('t').textContent='sur '+s.target;
   $('ring').style.setProperty('--p',100*s.count/s.target+'%');
-  $('rest').textContent=!ready?'Chargement…':full?'✅ Journée validée !':'Encore '+(s.target-s.count);
+  $('rest').textContent=!ready?'Chargement…':full?'Journée validée !':'Encore '+(s.target-s.count);
   for(const id of['p10','p1'])$(id).disabled=!ready||s.over||full;
   for(const id of['m1','m10'])$(id).disabled=!ready||s.over||s.count===0;
   const real=data.days.reduce((a,x)=>a+(T?20:x),0),part=data.days.includes(data.cur.n)?0:data.cur.c;
